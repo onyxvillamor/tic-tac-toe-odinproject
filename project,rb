@@ -1,0 +1,111 @@
+$seed = 0
+
+def nonrandom_choice(list)
+  $seed = 1664525 * $seed + 1_013_904_223
+  list[$seed % list.length]
+end
+
+$board = %w[1 2 3 4 5 6 7 8 9]
+
+WINS = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6]
+]
+
+def print_board
+  [0, 3, 6].each do |i|
+    puts $board[i, 3].join(" ")
+  end
+end
+
+def score(board = $board)
+  WINS.each do |win|
+    mark = board[win[0]]
+    if %w[X O].include?(mark) && win.all? { |i| board[i] == mark }
+      return [mark, win.map { |i| i + 1 }]
+    end
+  end
+  nil
+end
+
+def finished?
+  $board.all? { |b| %w[X O].include?(b) }
+end
+
+def spaces(board = $board)
+  board.reject { |b| %w[X O].include?(b) }
+end
+
+def my_turn(xo)
+  options = spaces
+  choice = nonrandom_choice(options)
+  $board[choice.to_i - 1] = xo
+  choice
+end
+
+def my_better_turn(xo)
+  opponent = xo == "X" ? "O" : "X"
+  block_move = nil
+  options = spaces.map { |s| s.to_i - 1 }
+
+  options.each do |choice|
+    test_board = $board.dup
+    test_board[choice] = xo
+    return choice + 1 if score(test_board)
+
+    if block_move.nil?
+      test_board[choice] = opponent
+      block_move = choice if score(test_board)
+    end
+  end
+
+  final_choice = block_move || nonrandom_choice(options)
+  $board[final_choice] = xo
+  final_choice + 1
+end
+
+def your_turn(xo)
+  options = spaces
+  loop do
+    print "\nPut your #{xo} in any of these positions: #{options.join} "
+    choice = gets.strip
+    if options.include?(choice)
+      $board[choice.to_i - 1] = xo
+      return choice
+    end
+    puts "Whoops, I don't understand the input"
+  end
+end
+
+def me(xo = "X")
+  print_board
+  puts "\nI go at #{my_better_turn(xo)}"
+  score
+end
+
+def you(xo = "O")
+  print_board
+  puts "\nYou went at #{my_turn(xo)}"
+  score
+end
+
+until finished?
+  result = me("X")
+  if result
+    print_board
+    puts "\n#{result[0]} wins along #{result[1]}"
+    exit
+  end
+
+  break if finished?
+
+  result = you("O")
+  if result
+    print_board
+    puts "\n#{result[0]} wins along #{result[1]}"
+    exit
+  end
+end
+
+puts "\nA draw"
